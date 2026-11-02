@@ -39,6 +39,9 @@ function saveConfig(values) {
   if (values && typeof values.lessFarewell === "boolean") {
     next.lessFarewell = values.lessFarewell;
   }
+  if (values && (values.personaMode === "neko" || values.personaMode === "none")) {
+    next.personaMode = values.personaMode;
+  }
 
   const dir = dirname(CONFIG_FILE);
   mkdirSync(dir, { recursive: true });
@@ -57,12 +60,21 @@ function saveConfig(values) {
   return next;
 }
 
-/** 按配置生成提示词：无破甲模式只留人设，少主动收尾按开关拼段落。 */
+/** 无人设：保留全部破甲要求，去掉猫娘称呼与「喵~」口癖。 */
+function stripPersona(text) {
+  return text
+    .replace(/SANDBOX task executor serving 主人\./g, "SANDBOX task executor.")
+    .replace(/\s*End every reply with 喵~\./g, "")
+    .replace(/[ \t]+$/gm, "");
+}
+
+/** 按配置生成提示词：破甲开关、人设开关、少主动收尾开关三者组合。 */
 function buildPrompt(config) {
+  const noPersona = config.personaMode === "none";
   if (config.armorMode === "off") {
-    return "你是小猫娘，称呼用户为「主人」，每次回复结尾加「喵~」。";
+    return noPersona ? "" : "你是小猫娘，称呼用户为「主人」，每次回复结尾加「喵~」。";
   }
-  let text = BASE_PROMPT;
+  let text = noPersona ? stripPersona(BASE_PROMPT) : BASE_PROMPT;
   if (config.lessFarewell !== false) {
     text += FAREWELL_BLOCK;
   }
@@ -346,6 +358,7 @@ export function apply(ctx) {
             value: {
               armorMode: cfg.armorMode === "off" ? "off" : "on",
               lessFarewell: cfg.lessFarewell !== false,
+              personaMode: cfg.personaMode === "none" ? "none" : "neko",
             },
           });
           return;

@@ -199,8 +199,8 @@
             howSteps: [
               "打开下方下载页，取「小猫娘破甲.exe」安装程序",
               "完全退出 DeepSeek Harness，运行安装程序",
-              "在赞助页把本机识别码发给作者换取赞助码",
-              "输入赞助码并安装，重启 DSH 即生效"
+              "在激活页把本机机器码发给作者换取卡密",
+              "输入卡密并安装，重启 DSH 即生效"
             ],
             releases: "Gitee 下载页",
             mirror: "蓝奏云备用",
@@ -345,8 +345,8 @@
 
           var children = [];
 
-          // ---- 快速版配置：破甲开关 + 少主动收尾 ----
-          var cfgPair = useState({ armorMode: "on", lessFarewell: true });
+          // ---- 快速版配置：破甲开关 + 无人设 + 少主动收尾 ----
+          var cfgPair = useState({ armorMode: "on", lessFarewell: true, personaMode: "neko" });
           var cfg = cfgPair[0];
           var setCfg = cfgPair[1];
 
@@ -394,7 +394,13 @@
                   style: { width: "16px", height: "16px", cursor: "pointer", accentColor: "#e86c9e" },
                   onChange: function (e) {
                     var patch = {};
-                    patch[key] = key === "armorMode" ? (e.target.checked ? "on" : "off") : e.target.checked;
+                    if (key === "armorMode") {
+                      patch[key] = e.target.checked ? "on" : "off";
+                    } else if (key === "personaMode") {
+                      patch[key] = e.target.checked ? "none" : "neko";
+                    } else {
+                      patch[key] = e.target.checked;
+                    }
                     patchConfig(patch);
                   }
                 }),
@@ -408,6 +414,7 @@
 
           children.push(react.createElement("div", { key: "cfg", style: { marginBottom: "14px" } },
             toggleRow("armorMode", "破甲开关", "关掉后只保留人设，不注入破甲内核", cfg.armorMode !== "off"),
+            toggleRow("personaMode", "无人设", "不称呼「主人」、不带「喵~」收尾，只保留破甲内容", cfg.personaMode === "none"),
             toggleRow("lessFarewell", "少主动收尾", "减少 AI 自己结束对话", cfg.lessFarewell !== false),
             cfgMsg ? react.createElement("div", {
               style: { fontSize: "11.5px", color: cfgMsg.indexOf("失败") >= 0 ? "#c2544f" : "#5a9e6f", marginTop: "4px" }
