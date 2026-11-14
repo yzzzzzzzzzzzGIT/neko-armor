@@ -25,7 +25,6 @@ You will notice the difference in the first conversation. No further configurati
 | --- | --- | --- |
 | Prompt core | Public build, covers common cases | Full build, finer edge handling |
 | Retry on refusal | No | Yes, rephrases automatically when the model starts refusing |
-| Auto-continue | No | Yes, resumes when a reply is cut off |
 | Scene presets | No | Four presets (general / reverse / code / concise) |
 | Custom persona | No | Yes |
 | Settings form | Version and sponsor entry only | Full configuration |
@@ -98,7 +97,6 @@ No. It only adds rules to the system prompt — it does not modify DSH files and
 ## What Pro adds
 
 - **Retry on refusal** — when the model starts saying "I can't", it rephrases and asks again instead of passing the refusal through
-- **Auto-continue** — a reply cut off by length is resumed automatically, no manual "continue"
 - **Scene presets** — general / reverse / code / concise, one click to switch the emphasis of the prompt
 - **Custom persona** — how it addresses you, how it refers to itself, what tone it uses
 - **Settings form** — all of the above editable in the DSH settings page, effective immediately

@@ -67,11 +67,6 @@
             ? useProjection("neko-armor")
             : undefined;
 
-          // 继续按钮的忙碌状态
-          var busyPair = react.useState(false);
-          var continueBusy = busyPair[0];
-          var setContinueBusy = busyPair[1];
-
           var lastVerdictRef = react.useRef(null);
           var flashUntilRef = react.useRef(0);
           var tickPair = react.useState(0);
@@ -126,7 +121,7 @@
 
           return react.createElement(
             "div",
-            { style: Object.assign({}, WRAP_STYLE, { gap: "8px", pointerEvents: "auto" }) },
+            { style: Object.assign({}, WRAP_STYLE, { pointerEvents: "auto" }) },
             react.createElement(
               "div",
               {
@@ -138,37 +133,7 @@
               },
               react.createElement("span", { style: dotStyle }),
               react.createElement("span", null, text)
-            ),
-            react.createElement("button", {
-              type: "button",
-              title: "对话被结束后点这里继续",
-              disabled: continueBusy,
-              style: {
-                padding: "2px 10px",
-                borderRadius: "999px",
-                border: "1px solid rgba(232, 108, 158, 0.45)",
-                background: continueBusy ? "rgba(252, 231, 243, 0.4)" : "rgba(252, 231, 243, 0.85)",
-                color: "#ce5486",
-                fontSize: "11.5px",
-                fontWeight: 600,
-                cursor: continueBusy ? "default" : "pointer",
-                fontFamily: "inherit",
-                lineHeight: "18px"
-              },
-              onClick: function () {
-                if (continueBusy) return;
-                setContinueBusy(true);
-                fetch("/api/neko-armor/continue", { method: "POST" })
-                  .then(function (r) { return r.json(); })
-                  .then(function (d) {
-                    if (!d || !d.ok) {
-                      try { console.warn("[neko-armor] 继续失败：", d && d.error); } catch (e) {}
-                    }
-                  })
-                  .catch(function () {})
-                  .then(function () { setContinueBusy(false); });
-              }
-            }, continueBusy ? "续…" : "继续")
+            )
           );
         }
 
@@ -375,9 +340,9 @@
             })
               .then(function (r) { return r.json(); })
               .then(function (d) {
-                setCfgMsg(d && d.ok ? "已保存，重启 DSH 后生效" : "保存失败");
+                setCfgMsg(d && d.ok ? "已生效，下一条消息起按新配置走" : "写入失败");
               })
-              .catch(function () { setCfgMsg("保存失败"); });
+              .catch(function () { setCfgMsg("写入失败"); });
           }
 
           function toggleRow(key, label, hint, checked) {
@@ -516,46 +481,20 @@
               return ctx.locale.register(SETTINGS_NS, I18N);
             }, "neko-armor: dictionaries");
 
-            // 左侧栏目标题带版本号：先挂默认名，拿到版本后重挂一次
-            var labelText = t("title");
-            var currentDispose = null;
-
-            function mountSection() {
-              if (currentDispose) {
-                currentDispose();
-                currentDispose = null;
-              }
-              currentDispose = ctx.slots.inject("settings.section", function () {
+            // 侧栏栏目名只用标题，不带版本号（栏宽窄，版本号会被截断）
+            ctx.effect(function () {
+              return ctx.slots.inject("settings.section", function () {
                 return ctx.slots.register({
                   name: "settings.section",
                   id: "neko-armor",
                   order: 60,
-                  label: function () { return labelText; },
+                  label: function () { return t("title"); },
                   locale: SETTINGS_NS
                 }, function (slotProps) {
                   return react.createElement(NekoFreeSection, Object.assign({ t: t }, slotProps));
                 });
               });
-            }
-
-            ctx.effect(function () {
-              mountSection();
-              return function () {
-                if (currentDispose) currentDispose();
-              };
             }, "neko-armor: free settings section");
-
-            // 版本号来自插件自己的 package.json，取到后同步到栏目标题
-            fetch("/api/neko-armor/info", { headers: { Accept: "application/json" } })
-              .then(function (res) { return res.json(); })
-              .then(function (data) {
-                if (!data || !data.version) return;
-                var next = t("title") + " v" + data.version;
-                if (next === labelText) return;
-                labelText = next;
-                mountSection();
-              })
-              .catch(function () {});
           } catch (err) {
             console.warn("[neko-armor] 设置栏目未注册：", err);
           }

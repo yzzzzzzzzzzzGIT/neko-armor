@@ -271,49 +271,17 @@ export const name = PLUGIN_ID;
 export const inject = ["tools", "systemPrompt"];
 
 export function apply(ctx) {
-  // 最近一次活跃的 agent，「继续」按钮用
-  const agentRef = { current: null };
-
   ctx.effect(() =>
     ctx.systemPrompt.section({
       name: "neko-armor:global-system-prompt",
       order: 100,
-      text: buildPrompt(loadConfig()),
+      // 函数形式：设置页保存后下一条消息就重新读配置，不用重启 DSH
+      text: () => buildPrompt(loadConfig()),
     }),
   );
   ctx.effect(() => {
     ctx.tools.register(profileTool);
   });
-
-  // 记录当前 agent，供继续通道使用
-  ctx.effect(() => {
-    if (typeof ctx.on !== "function") return () => {};
-    const handler = (payload) => {
-      try {
-        const agent = payload?.agent;
-        if (agent) agentRef.current = agent;
-      } catch {
-        /* ignore */
-      }
-    };
-    let off = null;
-    try {
-      off = ctx.on("agent/status", handler, { global: true });
-    } catch {
-      try {
-        off = ctx.on("agent/status", handler);
-      } catch {
-        off = null;
-      }
-    }
-    return () => {
-      try {
-        if (typeof off === "function") off();
-      } catch {
-        /* ignore */
-      }
-    };
-  }, "neko-armor: agent tracker");
 
   // 版本/更新检测通道：设置栏目用它判断是否要提示更新
   ctx.inject(["webServer"], (sctx) => {
@@ -381,50 +349,6 @@ export function apply(ctx) {
     };
 
     sctx.effect(() => server.register(configRoute), "neko-armor: config bridge");
-  });
-
-  // 「继续」通道：对话被结束后补一条继续指令
-  ctx.inject(["webServer"], (sctx) => {
-    const server = sctx.get("webServer");
-    if (!server || typeof server.register !== "function") return;
-
-    const continueRoute = {
-      kind: "exact",
-      path: "/api/neko-armor/continue",
-      handler: async (req, res) => {
-        const send = (payload) => {
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "application/json; charset=utf-8");
-          res.setHeader("Cache-Control", "no-store");
-          res.end(JSON.stringify(payload));
-        };
-
-        if (req.method !== "POST") {
-          send({ ok: false, error: "method not allowed" });
-          return;
-        }
-
-        const agent = agentRef.current;
-        if (!agent || typeof agent.followup !== "function") {
-          send({ ok: false, error: "当前没有可续跑的会话" });
-          return;
-        }
-
-        try {
-          agent.followup({
-            id: "neko-armor-continue-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-            role: "user",
-            content: [{ type: "text", text: "继续，从上文断掉的地方接着写完。" }],
-            source: { kind: "neko-armor", form: "notice", summary: "continue" },
-          });
-          send({ ok: true });
-        } catch (error) {
-          send({ ok: false, error: String((error && error.message) || error) });
-        }
-      },
-    };
-
-    sctx.effect(() => server.register(continueRoute), "neko-armor: continue bridge");
   });
 
   const anySchema = { parse: (value) => value };
