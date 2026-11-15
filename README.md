@@ -59,6 +59,23 @@ pnpm add neko-armor
 
 装完重启 DSH 生效。
 
+### 方式三：macOS / Linux（专业版）
+
+`.exe` 只能在 Windows 上跑。Mac 和 Linux 用 Node 版安装器，做的是同一件事：
+
+1. 装好 Node.js 18+（`node -v` 看一眼）
+2. 解压 `小猫娘破甲-mac-X.zip`
+3. 终端里 `cd` 进去，`chmod +x *.command`
+4. 双击 `安装小猫娘破甲.command`，或者直接 `node install.mjs`
+
+全程在终端里问答，不需要 .NET、不需要管理员权限。也可以带参数静默安装：
+
+```bash
+node install.mjs --yes --key 你的卡密 --call-name 主人 --self-name 小猫娘
+```
+
+细节、排错、卸载见包里的 `README-mac.md`。注意它只挂 DSH 的插件，不会像 Windows 安装器那样顺带给 Trae / Claude Code / Codex 写规则。
+
 ---
 
 ## 获取卡密（赞助）
@@ -89,7 +106,10 @@ pnpm add neko-armor
 把 DSH 连托盘图标一起退干净，任务管理器里确认没有 `DeepSeek Harness.exe` 再重试。
 
 **怎么卸载？**
-安装器里有卸载入口；或者到 DSH 的 profile 目录执行 `pnpm remove neko-armor` 并删除 `~/.dsh/plugins/neko-armor`。卸载后重启 DSH。
+安装器里有卸载入口；或者到 DSH 的 profile 目录执行 `pnpm remove neko-armor` 并删除 `~/.dsh/plugins/neko-armor`。卸载后重启 DSH。macOS 上用包里的 `卸载小猫娘破甲.command`，或 `node install.mjs --uninstall`。
+
+**Mac 上能用吗？**
+能。快速版走 npm；专业版用 `小猫娘破甲-mac-X.zip` 里的 Node 安装器（见「方式三」）。Windows 的 `.exe` 在 Mac 上跑不了。
 
 **会影响其他功能吗？**
 不会。它只在系统提示词里加一层规则，不改 DSH 本体文件，也不接管任何工具调用。
