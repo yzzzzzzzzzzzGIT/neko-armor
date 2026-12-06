@@ -141,6 +141,20 @@
 
         var SETTINGS_NS = "settings.neko-armor";
 
+        // 路由没起来时响应不是 JSON，直接 res.json() 会把浏览器的原生解析错误
+        // 抛到界面上（「读取配置失败：JSON.parse: unexpected keyword…」）。
+        // 先取文本再解析，失败时报状态码和正文开头。
+        function readJson(res) {
+          return res.text().then(function (text) {
+            try {
+              return JSON.parse(text);
+            } catch (error) {
+              var head = String(text || "").replace(/\s+/g, " ").trim().slice(0, 80);
+              throw new Error("HTTP " + res.status + (head ? " · " + head : " · 空响应"));
+            }
+          });
+        }
+
         var I18N = {
           zh: {
             title: "小猫娘破甲",
@@ -294,7 +308,7 @@
           useEffect(function () {
             var alive = true;
             fetch("/api/neko-armor/info", { headers: { Accept: "application/json" } })
-              .then(function (res) { return res.json(); })
+              .then(readJson)
               .then(function (data) { if (alive && data && data.ok) setInfo(data); })
               .catch(function () {});
             return function () { alive = false; };
@@ -322,7 +336,7 @@
           useEffect(function () {
             var alive = true;
             fetch("/api/neko-armor/config", { headers: { Accept: "application/json" } })
-              .then(function (r) { return r.json(); })
+              .then(readJson)
               .then(function (d) {
                 if (alive && d && d.ok && d.value) setCfg(d.value);
               })
@@ -338,7 +352,7 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(next)
             })
-              .then(function (r) { return r.json(); })
+              .then(readJson)
               .then(function (d) {
                 setCfgMsg(d && d.ok ? "已生效，下一条消息起按新配置走" : "写入失败");
               })
